@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Slot, useRouter, useSegments } from "expo-router";
+import { Slot, useRouter, useSegments, useRootNavigationState } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIndicator, View } from "react-native";
 import { useAuthStore } from "../lib/store/auth";
@@ -18,9 +18,10 @@ function AuthWrapper() {
   const { isAuthenticated, isLoading } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
+  const navigationState = useRootNavigationState();
 
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && navigationState?.key) {
       const inAuthGroup = segments[0] === "(auth)";
       if (!isAuthenticated && !inAuthGroup) {
         router.replace("/(auth)/login");
@@ -28,9 +29,9 @@ function AuthWrapper() {
         router.replace("/(app)");
       }
     }
-  }, [isAuthenticated, isLoading, segments]);
+  }, [isAuthenticated, isLoading, segments, navigationState?.key]);
 
-  if (isLoading) {
+  if (isLoading || !navigationState?.key) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator size="large" color="#8B5CF6" />
