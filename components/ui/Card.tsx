@@ -1,33 +1,72 @@
 import React from "react";
-import { View, Text } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 
 interface CardProps {
   children: React.ReactNode;
   className?: string;
+  onPress?: () => void;
 }
 
-export function Card({ children, className }: CardProps) {
+export function Card({ children, className, onPress }: CardProps) {
   return (
-    <View className={`bg-white rounded-2xl p-4 shadow-sm ${className}`}>
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={onPress ? 0.7 : 1}
+      className={`bg-surface rounded-xl p-4 border border-border/50 ${className}`}
+      style={{
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 8,
+        elevation: 2,
+      }}
+    >
       {children}
-    </View>
+    </TouchableOpacity>
   );
 }
 
 const colorMap: Record<string, string> = {
-  "text-alert": "#FB7185",
-  "text-success": "#6EE7B7",
-  "text-secondary": "#60A5FA",
-  "text-primary": "#8B5CF6",
+  primary: "#8B5CF6",
+  success: "#10B981",
+  alert: "#EF4444",
+  warning: "#F59E0B",
+  secondary: "#60A5FA",
 };
 
-export function StatCard({ title, value, icon: Icon, color }: { title: string; value: string; icon: React.ComponentType<any>; color: string }) {
-  const iconColor = colorMap[color] || "#6B7280";
+export function StatCard({
+  title,
+  value,
+  icon: Icon,
+  color = "primary",
+  subtitle,
+}: {
+  title: string;
+  value: string;
+  icon: React.ComponentType<any>;
+  color?: string;
+  subtitle?: string;
+}) {
+  const iconColor = colorMap[color] || color;
+  const bgMap: Record<string, string> = {
+    primary: "bg-primary-50",
+    success: "bg-success-50",
+    alert: "bg-alert-50",
+    warning: "bg-warning-50",
+    secondary: "bg-secondary-50",
+  };
+  const bgColor = bgMap[color] || "bg-primary-50";
+
   return (
-    <Card className="flex-1 items-center py-3">
-      <Icon size={24} color={iconColor} />
-      <Text className="text-xs text-textSecondary mt-1">{title}</Text>
-      <Text className={`text-lg font-bold ${color}`}>{value}</Text>
+    <Card className={`flex-1 items-center py-4 ${bgColor}/30`}>
+      <View className={`w-10 h-10 rounded-xl ${bgColor} items-center justify-center mb-2`}>
+        <Icon size={22} color={iconColor} />
+      </View>
+      <Text className="text-[10px] text-text-secondary uppercase tracking-wide font-medium">{title}</Text>
+      <Text className="text-base font-bold mt-0.5" style={{ color: iconColor }}>{value}</Text>
+      {subtitle && (
+        <Text className="text-[10px] text-text-tertiary mt-0.5">{subtitle}</Text>
+      )}
     </Card>
   );
 }

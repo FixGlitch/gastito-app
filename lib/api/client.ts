@@ -4,15 +4,10 @@ import { Platform } from 'react-native';
 const USE_MOCK = false;
 
 const getDefaultApiUrl = () => {
-  if (Platform.OS === 'android') {
-    // Android emulator usa 10.0.2.2 para apuntar al host
-    return 'http://10.0.2.2:3001/api';
-  } else if (Platform.OS === 'ios') {
-    // iOS simulator/device: usar IP local para evitar problemas de red
-    return 'http://192.168.0.176:3001/api';
-  } else {
-    return 'http://localhost:3001/api';
-  }
+  if (process.env.API_URL) return process.env.API_URL;
+  if (Platform.OS === 'android') return 'http://10.0.2.2:3001/api';
+  if (Platform.OS === 'ios') return 'http://192.168.0.176:3001/api';
+  return 'http://localhost:3001/api';
 };
 
 const API_URL = getDefaultApiUrl();
@@ -101,44 +96,26 @@ export const api = {
     apiRequest(endpoint, { method: "DELETE", token }),
 };
 
+import { DEFAULT_CATEGORIES } from "../../types";
+
 // Mock data para desarrollo sin backend
 const mockUser = {
   id: "1",
   name: "Usuario Demo",
   email: "demo@gastito.com",
-  role: 'user' as const,
-  salary: 500000,
-  savingsGoal: 100000,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 };
 
 const mockExpenses = [
-  { id: "1", amount: 1500, category: "Comida", description: "Almuerzo", date: new Date().toISOString(), type: 'expense' as const },
-  { id: "2", amount: 5000, category: "Transporte", description: "Uber", date: new Date().toISOString(), type: 'expense' as const },
-  { id: "3", amount: 3000, category: "Entretenimiento", description: "Cine", date: new Date().toISOString(), type: 'expense' as const },
+  { id: "1", amount: 1500, category: "alimentos", description: "Almuerzo", date: new Date().toISOString() },
+  { id: "2", amount: 5000, category: "transporte", description: "Uber", date: new Date().toISOString() },
+  { id: "3", amount: 3000, category: "entretenimiento", description: "Cine", date: new Date().toISOString() },
 ];
 
 const mockSavingsGoals = [
-  { id: "1", name: "Vacaciones", targetAmount: 100000, currentAmount: 25000, deadline: "2026-12-31", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+  { id: "1", name: "Vacaciones", targetAmount: 100000, currentAmount: 25000, targetDate: "2026-12-31", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
 ];
-
-const mockDashboardOverview = {
-  totalExpenses: 9500,
-  totalIncome: 500000,
-  savingsProgress: 25,
-  recentExpenses: mockExpenses.slice(0, 3),
-  topCategories: [
-    { category: "Comida", total: 1500, count: 1, color: "#60A5FA" },
-    { category: "Transporte", total: 5000, count: 1, color: "#FBBF24" },
-  ],
-};
-
-const mockFinanceSummary = {
-  salary: 500000,
-  savings: 100000,
-  available: 400000,
-};
 
 // Endpoints de autenticación
 export const authAPI = {
@@ -177,28 +154,6 @@ export const authAPI = {
     }
     return api.patch("/auth/password", data, token);
   },
-  // Password recovery endpoints
-  requestPasswordReset: (email: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Usando mock requestPasswordReset");
-      return Promise.resolve();
-    }
-    return api.post("/auth/password-reset/send", { email });
-  },
-  validateResetToken: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Usando mock validateResetToken");
-      return Promise.resolve({ valid: true });
-    }
-    return api.get(`/auth/password-reset/validate/${token}`);
-  },
-  resetPassword: (token: string, newPassword: string, confirmPassword: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Usando mock resetPassword");
-      return Promise.resolve();
-    }
-    return api.post("/auth/password-reset/reset", { token, newPassword, confirmPassword });
-  },
 };
 
 // Endpoints de gastos
@@ -210,24 +165,6 @@ export const expensesAPI = {
     }
     const query = params ? "?" + new URLSearchParams(params).toString() : "";
     return api.get(`/expenses${query}`, token);
-  },
-  getCategories: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: get categories");
-      return Promise.resolve([
-        { key: 'alimentos', label: 'Alimentos', icon: 'utensils', color: '#F59E0B', isSube: false },
-        { key: 'transporte', label: 'Transporte', icon: 'car', color: '#8B5CF6', isSube: false },
-        { key: 'sube', label: 'SUBE', icon: 'bus', color: '#2563EB', isSube: true },
-        { key: 'servicios', label: 'Servicios', icon: 'zap', color: '#EF4444', isSube: false },
-        { key: 'entretenimiento', label: 'Entretenimiento', icon: 'gamepad-2', color: '#EC4899', isSube: false },
-        { key: 'salud', label: 'Salud', icon: 'heart', color: '#16A34A', isSube: false },
-        { key: 'educacion', label: 'Educación', icon: 'graduation-cap', color: '#0EA5E9', isSube: false },
-        { key: 'hogar', label: 'Hogar', icon: 'home', color: '#78716C', isSube: false },
-        { key: 'ropa', label: 'Ropa', icon: 'shirt', color: '#A855F7', isSube: false },
-        { key: 'otros', label: 'Otros', icon: 'ellipsis', color: '#6B7280', isSube: false },
-      ]);
-    }
-    return api.get('/expenses/categories', token);
   },
   create: (data: any, token: string) => {
     if (USE_MOCK) {
@@ -273,11 +210,6 @@ export const expensesAPI = {
     }
     return api.delete(`/expenses/${id}`, token);
   },
-};
-
-// Endpoints de presupuesto (budget)
-export const budgetAPI = {
-  // No hay endpoints específicos en la lista, usar expenses/summary o finance/summary
 };
 
 // Endpoints de ahorros (savings)
@@ -332,68 +264,4 @@ export const savingsAPI = {
   },
 };
 
-// Endpoints de dashboard
-export const dashboardAPI = {
-  overview: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: dashboard overview");
-      return Promise.resolve(mockDashboardOverview);
-    }
-    return api.get("/dashboard/overview", token);
-  },
-  comparison: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: dashboard comparison");
-      return Promise.resolve({ currentMonth: 9500, previousMonth: 8700, difference: 800, percentageChange: 9.2 });
-    }
-    return api.get("/dashboard/comparison", token);
-  },
-  topCategories: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: top categories");
-      return Promise.resolve(mockDashboardOverview.topCategories);
-    }
-    return api.get("/dashboard/top-categories", token);
-  },
-};
 
-// Endpoints de finanzas
-export const financeAPI = {
-  getProfile: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: finance profile");
-      return Promise.resolve({ salary: mockUser.salary, savingsGoal: mockUser.savingsGoal, availableThisMonth: mockFinanceSummary.available });
-    }
-    return api.get("/finance/profile", token);
-  },
-  updateProfile: (data: any, token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: update finance profile", data);
-      return Promise.resolve({ ...mockUser, ...data });
-    }
-    return api.put("/finance/profile", data, token);
-  },
-  configure: (data: any, token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: configure finance", data);
-      return Promise.resolve({ ...mockFinanceSummary, ...data, available: (data.salary || 500000) - (data.savingsGoal || 100000) });
-    }
-    return api.post("/finance/configure", data, token);
-  },
-  getSummary: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: finance summary");
-      return Promise.resolve(mockFinanceSummary);
-    }
-    return api.get("/finance/summary", token);
-  },
-  getAlerts: (token: string) => {
-    if (USE_MOCK) {
-      console.log("🔧 Mock: finance alerts");
-      return Promise.resolve([
-        { type: 'info', message: 'Llevás gastado el 20% de tu presupuesto mensual' },
-      ]);
-    }
-    return api.get("/finance/alerts", token);
-  },
-};

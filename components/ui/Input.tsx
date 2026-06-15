@@ -1,68 +1,38 @@
 import React from "react";
-import { TextInput, View, Text } from "react-native";
-import { Control, Controller, FieldValues, Path } from "react-hook-form";
+import { View, Text, TextInput, TextInputProps } from "react-native";
 
-interface InputProps<T extends FieldValues> {
-  placeholder?: string;
-  control?: Control<T>;
-  name?: Path<T>;
-  value?: string;
-  onChangeText?: (text: string) => void;
-  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad";
-  secureTextEntry?: boolean;
-  error?: string;
+interface InputProps extends TextInputProps {
   label?: string;
-  className?: string;
+  error?: string;
+  hint?: string;
 }
 
-export function Input<T extends FieldValues>({
-  placeholder,
-  control,
-  name,
-  value,
-  onChangeText,
-  keyboardType = "default",
-  secureTextEntry,
-  error,
-  label,
-  className,
-}: InputProps<T>) {
-  const inputClass = className || "bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-textPrimary";
-
+export function Input({ label, error, hint, className, ...props }: InputProps) {
   return (
     <View className="mb-4">
       {label && (
-        <Text className="text-sm font-medium text-textSecondary mb-2">{label}</Text>
+        <Text className="text-sm font-medium text-text-primary mb-1.5">{label}</Text>
       )}
-      {control && name ? (
-        <Controller
-          control={control}
-          name={name}
-          render={({ field: { onChange, onBlur, value: fieldValue } }) => (
-            <TextInput
-              placeholder={placeholder}
-              value={fieldValue}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              keyboardType={keyboardType}
-              secureTextEntry={secureTextEntry}
-              className={inputClass}
-              placeholderTextColor="#9CA3AF"
-            />
-          )}
-        />
-      ) : (
-        <TextInput
-          placeholder={placeholder}
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType={keyboardType}
-          secureTextEntry={secureTextEntry}
-          className={inputClass}
-          placeholderTextColor="#9CA3AF"
-        />
+      <TextInput
+        className={`h-12 bg-surface rounded-xl border px-4 text-text-primary text-base ${
+          error ? "border-alert" : "border-border"
+        } ${className || ""}`}
+        placeholderTextColor="#9CA3AF"
+        style={{
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.03,
+          shadowRadius: 2,
+          elevation: 1,
+        }}
+        {...props}
+      />
+      {error && (
+        <Text className="text-alert text-xs mt-1 ml-1">{error}</Text>
       )}
-      {error && <Text className="text-alert text-sm mt-1">{error}</Text>}
+      {hint && !error && (
+        <Text className="text-text-tertiary text-xs mt-1 ml-1">{hint}</Text>
+      )}
     </View>
   );
 }

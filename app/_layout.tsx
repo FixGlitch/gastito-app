@@ -1,10 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider, useAuth } from "../contexts/AuthContext";
-import { ExpenseProvider } from "../contexts/ExpenseContext";
-import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { useAuthStore } from "../lib/store/auth";
 import "../global.css";
 
 const queryClient = new QueryClient({
@@ -17,7 +15,7 @@ const queryClient = new QueryClient({
 });
 
 function AuthWrapper() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
 
@@ -46,11 +44,7 @@ function AuthWrapper() {
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ExpenseProvider>
-          <AuthWrapper />
-        </ExpenseProvider>
-      </AuthProvider>
+      <AuthWrapper />
     </QueryClientProvider>
   );
 }

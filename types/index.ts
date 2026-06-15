@@ -1,10 +1,22 @@
+export const DEFAULT_CATEGORIES = [
+  { key: 'alimentos', label: 'Alimentos', icon: 'UtensilsCrossed', color: '#F59E0B' },
+  { key: 'transporte', label: 'Transporte', icon: 'Car', color: '#8B5CF6' },
+  { key: 'suscripciones', label: 'Suscripciones', icon: 'Radio', color: '#2563EB' },
+  { key: 'servicios', label: 'Servicios', icon: 'Zap', color: '#EF4444' },
+  { key: 'entretenimiento', label: 'Entretenimiento', icon: 'Gamepad2', color: '#EC4899' },
+  { key: 'salud', label: 'Salud', icon: 'HeartPulse', color: '#16A34A' },
+  { key: 'educacion', label: 'Educación', icon: 'GraduationCap', color: '#0EA5E9' },
+  { key: 'hogar', label: 'Hogar', icon: 'Home', color: '#78716C' },
+  { key: 'ropa', label: 'Ropa', icon: 'Shirt', color: '#A855F7' },
+  { key: 'otros', label: 'Otros', icon: 'Ellipsis', color: '#6B7280' },
+];
+
 export interface Expense {
   id: string;
   amount: number;
   category: string;
   description: string;
   date: string;
-  type: 'expense' | 'income';
 }
 
 export interface CreateExpenseData {
@@ -12,28 +24,11 @@ export interface CreateExpenseData {
   category: string;
   description: string;
   date: string;
-  type: 'expense' | 'income';
-}
-
-export interface ExpenseSummary {
-  category: string;
-  total: number;
-  count: number;
-  color?: string;
-}
-
-export interface BudgetSummary {
-  totalIncome: number;
-  totalExpenses: number;
-  available: number;
-  savings: number;
-  dailyBudget: number;
-  daysRemaining: number;
 }
 
 export interface Category {
-  id: string;
-  name: string;
+  key: string;
+  label: string;
   icon: string;
   color: string;
 }
@@ -43,49 +38,9 @@ export interface SavingsGoal {
   name: string;
   targetAmount: number;
   currentAmount: number;
-  deadline: string;
+  targetDate?: string;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface CreateSavingsData {
-  name: string;
-  targetAmount: number;
-  currentAmount?: number;
-  deadline: string;
-}
-
-export interface DashboardOverview {
-  totalExpenses: number;
-  totalIncome: number;
-  savingsProgress: number;
-  recentExpenses: Expense[];
-  topCategories: ExpenseSummary[];
-}
-
-export interface MonthlyComparison {
-  currentMonth: number;
-  previousMonth: number;
-  difference: number;
-  percentageChange: number;
-}
-
-export interface FinanceProfile {
-  salary: number;
-  savingsGoal: number;
-  availableThisMonth: number;
-}
-
-export interface FinanceSummary {
-  salary: number;
-  savings: number;
-  available: number;
-}
-
-export interface BudgetAlert {
-  type: 'warning' | 'danger' | 'info';
-  message: string;
-  category?: string;
 }
 
 export type { User, LoginCredentials, RegisterData, AuthResponse, UpdateProfileData, ChangePasswordData } from './auth';

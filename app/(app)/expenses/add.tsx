@@ -1,70 +1,26 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import React, { useState } from "react";
+import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { useRouter } from "expo-router";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { useAuth } from "../../../contexts/AuthContext";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "../../../lib/store/auth";
 import { expensesAPI } from "../../../lib/api/client";
 import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
 import { CategorySelector } from "../../../components/expense/CategorySelector";
-import { ArrowLeft } from "lucide-react-native";
-import { Category } from "../../../types/expense";
-
-const addExpenseSchema = z.object({
-  description: z.string().min(1, "Ingresá una descripción"),
-});
-
-type AddExpenseForm = z.infer<typeof addExpenseSchema>;
+import { ArrowLeft, Check } from "lucide-react-native";
+import { DEFAULT_CATEGORIES, Category } from "../../../types";
+import { useState as useAmountState } from "react";
 
 export default function AddExpenseScreen() {
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<Category>(DEFAULT_CATEGORIES[0]);
   const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { token } = useAuth();
-
-  // Fetch categories from backend
-  const { data: rawCategories = [], isLoading: categoriesLoading } = useQuery({
-    queryKey: ['categories'],
-    queryFn: () => expensesAPI.getCategories(token!),
-    enabled: !!token,
-  });
-
-  // Map backend icon names to Lucide icon names
-  const iconMap: Record<string, string> = {
-    'utensils': 'UtensilsCrossed',
-    'car': 'Car',
-    'bus': 'Bus',
-    'zap': 'Zap',
-    'gamepad-2': 'Gamepad2',
-    'heart': 'Heart',
-    'graduation-cap': 'GraduationCap',
-    'home': 'Home',
-    'shirt': 'Shirt',
-    'ellipsis': 'Ellipsis',
-  };
-
-  const categories: Category[] = useMemo(() => 
-    rawCategories.map((cat: any) => ({
-      ...cat,
-      icon: iconMap[cat.icon] || cat.icon,
-      iconName: iconMap[cat.icon] || cat.icon, // for compatibility
-    })),
-    [rawCategories]
-  );
-
-  // Set default category when categories load
-  useEffect(() => {
-    if (categories && categories.length > 0 && !selectedCategory) {
-      setSelectedCategory(categories[0]);
-    }
-  }, [categories, selectedCategory]);
+  const token = useAuthStore((s) => s.token);
 
   const mutation = useMutation({
-    mutationFn: async (data: AddExpenseForm) => {
+    mutationFn: async () => {
       const amountNum = parseFloat(amount.replace(",", "."));
       if (isNaN(amountNum) || amountNum <= 0) {
         throw new Error("Ingresá un monto válido");
@@ -73,15 +29,14 @@ export default function AddExpenseScreen() {
         throw new Error("Seleccioná una categoría");
       }
       return expensesAPI.create({
-        description: data.description,
+        description,
         amount: amountNum,
         category: selectedCategory.key,
-        date: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+        date: new Date().toISOString().split('T')[0],
       }, token!);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-overview'] });
       queryClient.invalidateQueries({ queryKey: ['recent-expenses'] });
       router.back();
     },
@@ -106,71 +61,100 @@ export default function AddExpenseScreen() {
     [",", "0", "⌫"],
   ];
 
-  const { handleSubmit } = useForm<AddExpenseForm>({
-    resolver: zodResolver(addExpenseSchema),
-  });
-
-  const onSubmit = (data: AddExpenseForm) => {
-    mutation.mutate(data);
-  };
+  const displayAmount = amount ? `$${amount}` : "$0";
 
   return (
-    <View className="flex-1 bg-background px-6 pt-12">
-      <View className="flex-row items-center justify-between mb-6">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[48px] justify-center">
-          <ArrowLeft size={24} color="#1F2937" />
-        </TouchableOpacity>
-        <Text className="text-xl font-bold text-textPrimary">Nuevo gasto</Text>
-        <View className="w-6" />
-      </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-background"
+    >
+      <ScrollView className="flex-1 px-6 pt-14" keyboardShouldPersistTaps="handled">
+        {/* Header */}
+        <View className="flex-row items-center justify-between mb-6">
+          <TouchableOpacity
+            onPress={() => router.back()}
+            className="w-10 h-10 rounded-xl bg-surface items-center justify-center border border-border/50"
+            style={{ minHeight: 48, justifyContent: 'center' }}
+          >
+            <ArrowLeft size={22} color="#111827" />
+          </TouchableOpacity>
+          <Text className="text-lg font-bold text-text-primary">Nuevo gasto</Text>
+          <View className="w-10" />
+        </View>
 
-      <View className="mb-6">
-        <Text className="text-5xl font-bold text-center text-textPrimary mb-2">
-          ${amount || "0,00"}
-        </Text>
-        <Text className="text-center text-textSecondary">Monto</Text>
-      </View>
+        {/* Amount Display */}
+        <View className="bg-surface rounded-2xl p-6 items-center mb-6 border border-border/50"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 8,
+            elevation: 2,
+          }}
+        >
+          <Text className="text-text-tertiary text-sm font-medium mb-2">Monto</Text>
+          <Text className="text-5xl font-bold text-text-primary tracking-tight">
+            {displayAmount.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+          </Text>
+        </View>
 
-      <View className="mb-6">
-        <Input
-          name="description"
-          control={undefined}
-          placeholder="Descripción del gasto"
-          onChangeText={() => {}}
-          className="bg-white"
-        />
-      </View>
+        {/* Description */}
+        <View className="mb-4">
+          <Input
+            placeholder="¿En qué gastaste?"
+            value={description}
+            onChangeText={setDescription}
+          />
+        </View>
 
-      <CategorySelector
-        categories={categories}
-        selectedKey={selectedCategory?.key || ""}
-        onSelect={(cat) => setSelectedCategory(cat)}
-      />
+        {/* Category */}
+        <View className="mb-6">
+          <CategorySelector
+            categories={DEFAULT_CATEGORIES}
+            selectedKey={selectedCategory?.key || ""}
+            onSelect={(cat) => setSelectedCategory(cat)}
+          />
+        </View>
 
-      <View className="mt-6">
-        {numbers.map((row, rowIndex) => (
-          <View key={rowIndex} className="flex-row justify-around mb-3">
-            {row.map(num => (
-              <TouchableOpacity
-                key={num}
-                onPress={() => handleNumberPress(num)}
-                className="w-16 h-16 rounded-2xl bg-white items-center justify-center"
-                style={{ minHeight: 64 }}
-              >
-                <Text className="text-2xl text-textPrimary">{num}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ))}
-      </View>
+        {/* Number Pad */}
+        <View className="mt-2 mb-6">
+          {numbers.map((row, rowIndex) => (
+            <View key={rowIndex} className="flex-row justify-center gap-4 mb-3">
+              {row.map(num => (
+                <TouchableOpacity
+                  key={num}
+                  onPress={() => handleNumberPress(num)}
+                  className="w-20 h-16 rounded-2xl bg-surface items-center justify-center border border-border/30"
+                  style={{
+                    minHeight: 64,
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.03,
+                    shadowRadius: 2,
+                    elevation: 1,
+                  }}
+                >
+                  <Text className={`text-2xl font-semibold text-text-primary ${num === ',' ? 'text-primary' : ''} ${num === '⌫' ? 'text-text-tertiary' : ''}`}>
+                    {num}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ))}
+        </View>
 
-      <Button
-        title="Guardar gasto"
-        onPress={handleSubmit(onSubmit)}
-        loading={mutation.isPending}
-        size="lg"
-        className="mt-4"
-      />
-    </View>
+        {/* Submit */}
+        <View className="pb-8">
+          <Button
+            title="Guardar gasto"
+            onPress={() => mutation.mutate()}
+            loading={mutation.isPending}
+            size="lg"
+            icon={<Check size={18} color="white" />}
+            disabled={!amount || !description}
+          />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

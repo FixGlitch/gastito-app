@@ -1,7 +1,13 @@
 import React from "react";
 import { View, Text, FlatList, TouchableOpacity } from "react-native";
 import * as LucideIcons from "lucide-react-native";
-import { Category } from "../../types/expense";
+
+interface Category {
+  key: string;
+  label: string;
+  icon: string;
+  color: string;
+}
 
 interface CategorySelectorProps {
   categories: Category[];
@@ -17,24 +23,36 @@ export function CategorySelector({ categories, selectedKey, onSelect }: Category
 
   return (
     <View>
-      <Text className="text-sm font-medium text-textSecondary mb-3">Categoría</Text>
+      <Text className="text-sm font-medium text-text-primary mb-3">Categoría</Text>
       <FlatList
         data={categories}
         horizontal
         showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-3"
         renderItem={({ item }) => {
           const Icon = getIcon(item.icon);
           const isSelected = item.key === selectedKey;
           return (
             <TouchableOpacity
               onPress={() => onSelect(item)}
-              className={`mr-3 px-4 py-2 rounded-xl flex-row items-center ${
-                isSelected ? 'bg-primary' : 'bg-gray-100'
+              activeOpacity={0.7}
+              className={`px-4 py-3 rounded-xl flex-row items-center min-h-[48px] ${
+                isSelected ? 'bg-primary' : 'bg-surface border border-border/50'
               }`}
-              style={{ minHeight: 48 }}
+              style={isSelected ? {
+                shadowColor: "#8B5CF6",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.3,
+                shadowRadius: 6,
+                elevation: 4,
+              } : {}}
             >
-              <Icon size={20} color={isSelected ? "white" : item.color} />
-              <Text className={`ml-2 ${isSelected ? 'text-white font-medium' : 'text-textPrimary'}`}>
+              <View className={`w-8 h-8 rounded-lg items-center justify-center ${isSelected ? 'bg-white/20' : ''}`}>
+                <Icon size={20} color={isSelected ? "white" : item.color} />
+              </View>
+              <Text className={`ml-2 text-sm font-medium ${
+                isSelected ? 'text-white' : 'text-text-primary'
+              }`}>
                 {item.label}
               </Text>
             </TouchableOpacity>

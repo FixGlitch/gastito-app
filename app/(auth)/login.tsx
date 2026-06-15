@@ -1,24 +1,25 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuthStore } from "../../lib/store/auth";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
-import { Wallet } from "lucide-react-native";
+import { Wallet, LogIn } from "lucide-react-native";
 
 const loginSchema = z.object({
   email: z.string().email("Ingresá un correo válido"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  password: z.string().min(6, "Mínimo 6 caracteres"),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const [error, setError] = useState("");
-  const { login, isLoading } = useAuth();
+  const login = useAuthStore((s) => s.login);
+  const isLoading = useAuthStore((s) => s.isLoading);
   const router = useRouter();
 
   const { control, handleSubmit, formState: { errors } } = useForm<LoginForm>({
@@ -32,74 +33,94 @@ export default function LoginScreen() {
       await login({ email: data.email, password: data.password });
       router.replace("/(app)");
     } catch (err: any) {
-      console.error("Login error:", err);
       if (err.message?.includes("Network request failed") || err.message?.includes("fetch")) {
-        setError("No se pudo conectar al servidor. Verificá que el backend esté corriendo en el puerto 3001.");
+        setError("No pudimos conectarnos al servidor. Verificá que el backend esté funcionando.");
       } else {
-        setError(err.message || "Error al iniciar sesión");
+        setError(err.message || "Credenciales incorrectas");
       }
     }
   };
 
   return (
-    <View className="flex-1 bg-background px-6 pt-20">
-      <View className="items-center mb-10">
-        <View className="w-20 h-20 rounded-2xl bg-primary items-center justify-center mb-4">
-          <Wallet size={36} color="#fff" />
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-background"
+    >
+      <ScrollView
+        contentContainerClassName="flex-grow justify-center px-6"
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Logo Section */}
+        <View className="items-center mb-10">
+          <View className="w-20 h-20 rounded-2xl bg-primary items-center justify-center mb-5"
+            style={{
+              shadowColor: "#8B5CF6",
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.3,
+              shadowRadius: 12,
+              elevation: 8,
+            }}
+          >
+            <Wallet size={40} color="white" />
+          </View>
+          <Text className="text-3xl font-bold text-text-primary">Gastito</Text>
+          <Text className="text-text-secondary text-base mt-1">Tus finanzas, simples y claras</Text>
         </View>
-        <Text className="text-3xl font-bold text-textPrimary">Gastito</Text>
-        <Text className="text-textSecondary text-base mt-1">
-          Controlá tus finanzas
-        </Text>
-      </View>
 
-      <View className="mb-6">
-        <Input
-          control={control}
-          name="email"
-          placeholder="usuario@email.com"
-          label="Correo electrónico"
-          keyboardType="email-address"
-          error={errors.email?.message}
-        />
+        {/* Login Form */}
+        <View className="bg-surface rounded-2xl p-6 border border-border/50"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.06,
+            shadowRadius: 16,
+            elevation: 3,
+          }}
+        >
+          <Text className="text-xl font-bold text-text-primary mb-6">Iniciar sesión</Text>
 
-        <Input
-          control={control}
-          name="password"
-          placeholder="••••••"
-          label="Contraseña"
-          secureTextEntry
-          error={errors.password?.message}
-        />
-      </View>
+          <Input
+            control={control}
+            name="email"
+            placeholder="tu@email.com"
+            label="Correo electrónico"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            error={errors.email?.message}
+          />
 
-      <TouchableOpacity
-        onPress={() => router.push("/(auth)/forgot-password")}
-        className="mb-4 items-end"
-      >
-        <Text className="text-primary text-sm">¿Olvidaste tu contraseña?</Text>
-      </TouchableOpacity>
+          <Input
+            control={control}
+            name="password"
+            placeholder="Tu contraseña"
+            label="Contraseña"
+            secureTextEntry
+            error={errors.password?.message}
+          />
 
-      {error ? (
-        <Text className="text-alert text-sm mb-4 text-center">{error}</Text>
-      ) : null}
+          {error ? (
+            <View className="bg-alert-50 rounded-xl px-4 py-3 mb-4 flex-row items-center">
+              <Text className="text-alert text-sm flex-1">{error}</Text>
+            </View>
+          ) : null}
 
-      <Button
-        title="Iniciar sesión"
-        onPress={handleSubmit(onSubmit)}
-        loading={isLoading}
-        size="lg"
-      />
+          <Button
+            title="Ingresar"
+            onPress={handleSubmit(onSubmit)}
+            loading={isLoading}
+            size="lg"
+            icon={<LogIn size={18} color="white" />}
+          />
+        </View>
 
-      <TouchableOpacity
-        onPress={() => router.push("/(auth)/register")}
-        className="mt-6 items-center min-h-[48px] justify-center"
-      >
-        <Text className="text-textSecondary">
-          ¿No tenés cuenta?{" "}
-          <Text className="text-primary font-medium">Registrate</Text>
-        </Text>
-      </TouchableOpacity>
-    </View>
+        {/* Register Link */}
+        <View className="flex-row justify-center mt-8">
+          <Text className="text-text-secondary">¿No tenés cuenta? </Text>
+          <TouchableOpacity onPress={() => router.push("/(auth)/register")}>
+            <Text className="text-primary font-semibold">Crear cuenta</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
